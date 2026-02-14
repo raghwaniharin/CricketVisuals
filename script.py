@@ -1,8 +1,3 @@
-"""
-Cricket Ball-by-Ball Data Processor - FIXED VERSION
-Handles the actual nested JSON structure with runs as dict, deliveries instead of balls, etc.
-"""
-
 import json
 import pandas as pd
 from tqdm import tqdm
@@ -107,7 +102,7 @@ class CricketDataProcessor:
         return True, kind, player_out, fielder
 
     def extract_ball_data(self, ball: Dict, match_id: Any, innings_no: int,
-                          batting_team: str, over_no: int) -> Dict:
+                          batting_team: str, over_no: int, ball_in_over: int) -> Dict:
         """Extract data from a single ball delivery."""
 
         # Get runs information
@@ -128,7 +123,7 @@ class CricketDataProcessor:
             "innings": innings_no,
             "batting_team": batting_team,
             "over": over_no,
-            "ball": ball.get("ball"),
+            "ball": ball_in_over,  # Use the passed ball number instead of looking in data
             "batsman": batsman,
             "non_striker": non_striker,
             "bowler": ball.get("bowler"),
@@ -146,41 +141,57 @@ class CricketDataProcessor:
             "fielder": fielder
         }
 
-    def process_nested_structure(self, data: Dict) -> None:
-        """Process nested match structure format."""
+    def process_nested_structure(self, data: Dict, filename: str) -> int:
+        """Process nested match structure format. Returns number of balls processed."""
+        balls_in_file = 0
+
         # Try to get match_id from different possible locations
         match_id = (
                 data.get("match_id") or
                 data.get("info", {}).get("match_id") or
-                data.get("info", {}).get("match_type_number")
+                filename.replace('.json', '')  # Use filename as fallback
         )
 
         if not match_id:
-            logger.warning("Match ID not found in nested structure")
-            # Generate a temporary ID based on file position
-            match_id = f"unknown_{len(self.records)}"
+            logger.warning(f"Match ID not found in {filename}, using filename")
+            match_id = filename.replace('.json', '')
 
-        for innings_no, innings in enumerate(data.get("innings", []), start=1):
+        innings_list = data.get("innings", [])
+        if not innings_list:
+            logger.warning(f"No innings found in {filename}")
+            return 0
+
+        for innings_no, innings in enumerate(innings_list, start=1):
             batting_team = innings.get("team")
 
-            for over in innings.get("overs", []):
+            overs_list = innings.get("overs", [])
+            if not overs_list:
+                continue
+
+            for over in overs_list:
                 over_no = over.get("over")
+                if over_no is None:
+                    continue
 
                 # Handle both 'deliveries' and 'balls' field names
                 balls = over.get("deliveries", []) or over.get("balls", [])
 
-                for ball in balls:
+                if not balls:
+                    continue
+
+                # Process each ball, using list index as ball number
+                for ball_idx, ball in enumerate(balls, start=1):
                     try:
                         record = self.extract_ball_data(
-                            ball, match_id, innings_no, batting_team, over_no
+                            ball, match_id, innings_no, batting_team, over_no, ball_idx
                         )
                         self.records.append(record)
-                        self.stats['total_balls'] += 1
+                        balls_in_file += 1
                     except Exception as e:
                         logger.error(f"Error processing ball in match {match_id}, "
-                                     f"innings {innings_no}, over {over_no}: {e}")
+                                     f"innings {innings_no}, over {over_no}, ball {ball_idx}: {e}")
 
-        self.stats['nested_format'] += 1
+        return balls_in_file
 
     def process_file(self, file_path: Path) -> bool:
         """Process a single JSON file."""
@@ -188,23 +199,33 @@ class CricketDataProcessor:
             with open(file_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
 
+            balls_before = len(self.records)
+
             # CASE 1: File already contains a list of deliveries
             if isinstance(data, list):
                 # List format - each item should already have match_id, innings, etc.
                 self.records.extend(data)
-                self.stats['total_balls'] += len(data)
+                balls_added = len(data)
                 self.stats['list_format'] += 1
 
             # CASE 2: Nested match structure (like your sample file)
             elif isinstance(data, dict):
-                self.process_nested_structure(data)
+                balls_added = self.process_nested_structure(data, file_path.name)
+                if balls_added > 0:
+                    self.stats['nested_format'] += 1
 
             else:
                 logger.warning(f"Unknown data structure in {file_path.name}")
                 return False
 
-            self.stats['processed_files'] += 1
-            return True
+            self.stats['total_balls'] += balls_added
+
+            if balls_added > 0:
+                self.stats['processed_files'] += 1
+                return True
+            else:
+                logger.warning(f"No balls extracted from {file_path.name}")
+                return False
 
         except json.JSONDecodeError as e:
             logger.error(f"JSON decode error in {file_path.name}: {e}")
@@ -257,7 +278,7 @@ class CricketDataProcessor:
                         'extras_legbyes', 'extras_penalty']
         for col in numeric_cols:
             if col in df.columns:
-                df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
+                df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0).astype(int)
 
         # Handle wicket boolean
         if 'wicket' in df.columns:
@@ -283,9 +304,9 @@ class CricketDataProcessor:
 
         # Convert core identifier types
         df["match_id"] = df["match_id"].astype(str)  # Keep as string to handle various formats
-        df["innings"] = pd.to_numeric(df["innings"], errors="coerce")
-        df["over"] = pd.to_numeric(df["over"], errors="coerce")
-        df["ball"] = pd.to_numeric(df["ball"], errors="coerce")
+        df["innings"] = pd.to_numeric(df["innings"], errors="coerce").astype(int)
+        df["over"] = pd.to_numeric(df["over"], errors="coerce").astype(int)
+        df["ball"] = pd.to_numeric(df["ball"], errors="coerce").astype(int)
 
         # Drop rows missing core identifiers
         before_drop = len(df)
@@ -400,6 +421,10 @@ class CricketDataProcessor:
 
         if not self.records:
             logger.error("No records loaded. Check your data directory and file format.")
+            print("\n⚠️  WARNING: No records were extracted from the JSON files!")
+            print("This usually means:")
+            print("  1. The JSON structure doesn't match what the script expects")
+            print("  2. The 'innings' or 'overs' or 'deliveries' fields are missing")
             return pd.DataFrame()
 
         # Create DataFrame

@@ -1,0 +1,77 @@
+2026-02-13 16:20:19,462 - INFO - Starting cricket data processing...
+2026-02-13 16:20:19,501 - INFO - Found 4991 JSON files
+2026-02-13 16:20:47,494 - INFO - Processed 4991/4991 files
+2026-02-13 16:20:47,496 - INFO - Failed files: 0
+2026-02-13 16:20:47,497 - INFO - List format files: 0
+2026-02-13 16:20:47,497 - INFO - Nested format files: 4991
+2026-02-13 16:20:47,497 - INFO - Total balls loaded: 1129134
+2026-02-13 16:21:27,781 - INFO - Created DataFrame with 1129134 rows and 20 columns
+2026-02-13 16:21:27,788 - INFO - Columns: ['match_id', 'innings', 'batting_team', 'over', 'ball', 'batsman', 'non_striker', 'bowler', 'runs_total', 'runs_batter', 'runs_extras', 'extras_wides', 'extras_noballs', 'extras_byes', 'extras_legbyes', 'extras_penalty', 'wicket', 'wicket_kind', 'player_out', 'fielder']
+2026-02-13 16:21:27,789 - INFO - Starting data cleaning...
+2026-02-13 16:21:28,867 - INFO - Removed 0 empty rows
+2026-02-13 16:22:07,839 - INFO - Removed 1129134 rows with missing core identifiers
+2026-02-13 16:22:07,844 - INFO - Removed 0 duplicate deliveries
+2026-02-13 16:22:07,943 - INFO - Final dataset: 0 rows
+2026-02-13 16:22:08,139 - INFO - Running data validation...
+2026-02-13 16:22:08,140 - WARNING - Empty dataframe - skipping validation
+2026-02-13 16:22:08,749 - INFO - Summary saved to: C:\Users\harin\Desktop\cric\processed\processing_summary.json
+2026-02-14 17:12:27,877 - INFO - Starting cricket data processing...
+2026-02-14 17:12:27,939 - INFO - Found 4991 JSON files
+2026-02-14 17:14:36,974 - INFO - Processed 4991/4991 files
+2026-02-14 17:14:36,977 - INFO - Failed files: 0
+2026-02-14 17:14:36,977 - INFO - List format files: 0
+2026-02-14 17:14:36,977 - INFO - Nested format files: 4991
+2026-02-14 17:14:36,978 - INFO - Total balls loaded: 1129134
+2026-02-14 17:14:47,628 - INFO - Created DataFrame with 1129134 rows and 20 columns
+2026-02-14 17:14:47,628 - INFO - Columns: ['match_id', 'innings', 'batting_team', 'over', 'ball', 'batsman', 'non_striker', 'bowler', 'runs_total', 'runs_batter', 'runs_extras', 'extras_wides', 'extras_noballs', 'extras_byes', 'extras_legbyes', 'extras_penalty', 'wicket', 'wicket_kind', 'player_out', 'fielder']
+2026-02-14 17:14:47,628 - INFO - Starting data cleaning...
+2026-02-14 17:14:48,280 - INFO - Removed 0 empty rows
+2026-02-14 17:16:08,302 - INFO - Removed 0 rows with missing core identifiers
+2026-02-14 17:16:09,305 - INFO - Removed 0 duplicate deliveries
+2026-02-14 17:16:11,106 - INFO - Final dataset: 1129134 rows
+2026-02-14 17:16:11,674 - INFO - Running data validation...
+2026-02-14 17:16:12,009 - WARNING - Found 41670 overs with more than 6 balls
+2026-02-14 17:16:12,788 - WARNING - Sample:
+   match_id  innings  over  balls
+5   1001349        1     5      7
+13  1001349        1    13      7
+15  1001349        1    15      7
+17  1001349        1    17      7
+19  1001349        1    19      7
+21  1001349        2     1      8
+23  1001349        2     3      7
+29  1001349        2     9      7
+38  1001349        2    18      7
+41  1001351        1     1      7
+2026-02-14 17:16:13,061 - INFO - 
+Runs distribution:
+runs_total
+0    468764
+1    433681
+2     83057
+3      6292
+4    102030
+5      2397
+6     32695
+7       217
+8         1
+Name: count, dtype: int64
+2026-02-14 17:16:13,064 - INFO - 
+Total wickets: 62728
+2026-02-14 17:16:13,183 - INFO - 
+Wicket types:
+wicket_kind
+caught                   31562
+bowled                   14570
+run out                   6473
+lbw                       5422
+stumped                   2391
+caught and bowled         2132
+retired hurt                83
+hit wicket                  58
+retired out                 21
+obstructing the field        8
+retired not out              7
+hit the ball twice           1
+Name: count, dtype: int64
+2026-02-14 17:16:34,047 - INFO - Summary saved to: C:\Users\harin\Desktop\cric\processed\processing_summary.json
